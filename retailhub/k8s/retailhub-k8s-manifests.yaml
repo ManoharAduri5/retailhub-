@@ -1,0 +1,337 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# retailhub-k8s-manifests.yaml
+# Deploy all RetailHub microservices to Azure Kubernetes Service (AKS)
+#
+# HOW TO USE:
+#   kubectl apply -f retailhub-k8s-manifests.yaml
+#
+# WHAT HAPPENS ON PROD:
+# 1. AKS pulls Docker images from Azure Container Registry (ACR)
+# 2. Each Deployment creates 2 replicas (pods) per service
+# 3. Kubernetes Service exposes each deployment within the cluster
+# 4. The Ingress routes external traffic to the API Gateway only
+# 5. HPA (HorizontalPodAutoscaler) auto-scales when CPU > 70%
+# ═══════════════════════════════════════════════════════════════════════════════
+
+---
+# ── NAMESPACE ────────────────────────────────────────────────────────────────
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: retailhub
+  labels:
+    app: retailhub
+
+---
+# ── SECRETS (reference Azure Key Vault via CSI driver in real deployment) ─────
+# In production, these come from Azure Key Vault, NOT hardcoded here.
+# This is a placeholder showing the shape of the secret.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: retailhub-secrets
+  namespace: retailhub
+type: Opaque
+stringData:
+  AZURE_SQL_HOST:         "your-sql-server.database.windows.net"
+  AZURE_SQL_USER:         "retailhub-admin"
+  AZURE_SQL_PASSWORD:     "REPLACE_WITH_KEYVAULT_REF"
+  AZURE_TENANT_ID:        "your-tenant-id"
+  KAFKA_BOOTSTRAP_SERVERS: "your-event-hub.servicebus.windows.net:9093"
+  COSMOS_ENDPOINT:        "https://retailhub.documents.azure.com:443/"
+  COSMOS_KEY:             "REPLACE_WITH_KEYVAULT_REF"
+  REDIS_HOST:             "retailhub-cache.redis.cache.windows.net"
+  REDIS_PASSWORD:         "REPLACE_WITH_KEYVAULT_REF"
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# API GATEWAY
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: retailhub
+  labels:
+    app: api-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: retailhubacr.azurecr.io/api-gateway:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: retailhub-secrets
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: retailhub
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - port: 80
+      targetPort: 8080
+  type: ClusterIP   # Only accessible within cluster; Ingress routes external traffic
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# INVENTORY SERVICE
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-service
+  namespace: retailhub
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inventory-service
+  template:
+    metadata:
+      labels:
+        app: inventory-service
+    spec:
+      containers:
+        - name: inventory-service
+          image: retailhubacr.azurecr.io/inventory-service:latest
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - secretRef:
+                name: retailhub-secrets
+          resources:
+            requests: { memory: "256Mi", cpu: "200m" }
+            limits:   { memory: "512Mi", cpu: "500m" }
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: 8081 }
+            initialDelaySeconds: 25
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-service
+  namespace: retailhub
+spec:
+  selector:
+    app: inventory-service
+  ports:
+    - port: 8081
+      targetPort: 8081
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# SCHEDULING SERVICE
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduling-service
+  namespace: retailhub
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: scheduling-service
+  template:
+    metadata:
+      labels:
+        app: scheduling-service
+    spec:
+      containers:
+        - name: scheduling-service
+          image: retailhubacr.azurecr.io/scheduling-service:latest
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - secretRef:
+                name: retailhub-secrets
+          resources:
+            requests: { memory: "256Mi", cpu: "200m" }
+            limits:   { memory: "512Mi", cpu: "500m" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scheduling-service
+  namespace: retailhub
+spec:
+  selector:
+    app: scheduling-service
+  ports:
+    - port: 8082
+      targetPort: 8082
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# POS SERVICE
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pos-service
+  namespace: retailhub
+spec:
+  replicas: 3   # Higher replica count — POS sees most read traffic
+  selector:
+    matchLabels:
+      app: pos-service
+  template:
+    metadata:
+      labels:
+        app: pos-service
+    spec:
+      containers:
+        - name: pos-service
+          image: retailhubacr.azurecr.io/pos-service:latest
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - secretRef:
+                name: retailhub-secrets
+          resources:
+            requests: { memory: "384Mi", cpu: "300m" }
+            limits:   { memory: "768Mi", cpu: "600m" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pos-service
+  namespace: retailhub
+spec:
+  selector:
+    app: pos-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# ORDERS SERVICE
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-service
+  namespace: retailhub
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders-service
+  template:
+    metadata:
+      labels:
+        app: orders-service
+    spec:
+      containers:
+        - name: orders-service
+          image: retailhubacr.azurecr.io/orders-service:latest
+          ports:
+            - containerPort: 8084
+          envFrom:
+            - secretRef:
+                name: retailhub-secrets
+          resources:
+            requests: { memory: "256Mi", cpu: "200m" }
+            limits:   { memory: "512Mi", cpu: "500m" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-service
+  namespace: retailhub
+spec:
+  selector:
+    app: orders-service
+  ports:
+    - port: 8084
+      targetPort: 8084
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# INGRESS — Routes external HTTPS traffic into the cluster
+# Uses Azure Application Gateway Ingress Controller (AGIC)
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: retailhub-ingress
+  namespace: retailhub
+  annotations:
+    kubernetes.io/ingress.class: azure/application-gateway
+    appgw.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  tls:
+    - hosts:
+        - retailhub-api.yourdomain.com
+      secretName: retailhub-tls
+  rules:
+    - host: retailhub-api.yourdomain.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 80
+
+---
+# ═══════════════════════════════════════════════════════════════════════════════
+# HORIZONTAL POD AUTOSCALERS
+# Auto-scale when CPU > 70%. AKS adds pods, Azure scales nodes if needed.
+# ═══════════════════════════════════════════════════════════════════════════════
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pos-service-hpa
+  namespace: retailhub
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: pos-service
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

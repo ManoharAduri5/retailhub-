@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetailHub — Store Operations Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0d0f14;
+      --bg2:        #13161e;
+      --bg3:        #1a1e29;
+      --surface:    #20253a;
+      --border:     rgba(255,255,255,0.07);
+      --accent:     #4f8ef7;
+      --accent2:    #7c5af3;
+      --green:      #2dd4a0;
+      --amber:      #f5a623;
+      --red:        #f25a5a;
+      --text:       #e8eaf0;
+      --muted:      #7a8098;
+      --font-head:  'Syne', sans-serif;
+      --font-body:  'DM Sans', sans-serif;
+      --r:          10px;
+      --shadow:     0 4px 32px rgba(0,0,0,0.4);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ── LOGIN SCREEN ─────────────────────────────── */
+    #login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(79,142,247,0.12) 0%, transparent 70%),
+                  var(--bg);
+      padding: 24px;
+    }
+    .login-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: var(--shadow);
+    }
+    .login-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .login-logo .icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .login-logo .brand { font-family: var(--font-head); font-size: 22px; font-weight: 700; }
+    .login-logo .sub { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+    .login-card h2 { font-family: var(--font-head); font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    .login-card p  { color: var(--muted); margin-bottom: 28px; font-size: 13px; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .field input, .field select {
+      width: 100%; background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--r); padding: 12px 14px;
+      color: var(--text); font-family: var(--font-body); font-size: 14px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field select option { background: var(--bg3); }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none; border-radius: var(--r); padding: 13px;
+      color: #fff; font-family: var(--font-head); font-size: 15px; font-weight: 600;
+      cursor: pointer; margin-top: 8px; transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.98); }
+    .azure-note {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.2);
+      border-radius: 8px; padding: 10px 14px; margin-top: 20px;
+      font-size: 12px; color: var(--muted);
+    }
+    .azure-note span { color: var(--accent); font-weight: 500; }
+
+    /* ── APP SHELL ────────────────────────────────── */
+    #app-shell { display: none; height: 100vh; overflow: hidden; }
+    #app-shell.visible { display: flex; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 230px; min-width: 230px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 20px 0;
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo .icon { width: 34px; height: 34px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .sidebar-logo .brand { font-family: var(--font-head); font-size: 16px; font-weight: 700; }
+    .nav-section { padding: 16px 12px 4px; }
+    .nav-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+      color: var(--muted); font-size: 13px; font-weight: 400;
+      transition: all 0.15s; user-select: none;
+    }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: rgba(79,142,247,0.12); color: var(--accent); font-weight: 500; }
+    .nav-item.locked { opacity: 0.35; cursor: not-allowed; }
+    .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+    .nav-item .badge {
+      margin-left: auto; font-size: 10px; padding: 2px 7px;
+      background: rgba(245,166,35,0.15); color: var(--amber);
+      border-radius: 20px; font-weight: 500;
+    }
+    .nav-item .badge.new { background: rgba(45,212,160,0.15); color: var(--green); }
+
+    .sidebar-user {
+      margin-top: auto; padding: 16px 14px 0;
+      border-top: 1px solid var(--border);
+    }
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg3); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer;
+    }
+    .user-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+    }
+    .user-name { font-size: 13px; font-weight: 500; }
+    .user-role { font-size: 11px; color: var(--muted); }
+    .role-badge {
+      margin-left: auto; font-size: 10px; padding: 3px 8px;
+      border-radius: 20px; font-weight: 600; letter-spacing: 0.03em;
+    }
+
+    /* Main area */
+    .main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      height: 58px; min-height: 58px;
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 24px; gap: 16px;
+    }
+    .topbar-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+    .topbar-search {
+      margin-left: auto; display: flex; align-items: center; gap: 8px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 14px; color: var(--muted); font-size: 13px;
+    }
+    .topbar-notif {
+      width: 34px; height: 34px; background: var(--bg3);
+      border: 1px solid var(--border); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative; font-size: 16px;
+    }
+    .notif-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; }
+    .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+    /* ── PAGES ────────────────────────────────────── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Dashboard */
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-family: var(--font-head); font-size: 24px; font-weight: 700; }
+    .page-header p  { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+    .kpi-value { font-family: var(--font-head); font-size: 28px; font-weight: 700; }
+    .kpi-delta { font-size: 12px; margin-top: 4px; }
+    .kpi-delta.up { color: var(--green); }
+    .kpi-delta.down { color: var(--red); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px;
+    }
+    .card h3 { font-family: var(--font-head); font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* Table */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    .data-table td { padding: 11px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 13px; }
+    .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .pill.green  { background: rgba(45,212,160,0.12);  color: var(--green); }
+    .pill.amber  { background: rgba(245,166,35,0.12);  color: var(--amber); }
+    .pill.red    { background: rgba(242,90,90,0.12);   color: var(--red); }
+    .pill.blue   { background: rgba(79,142,247,0.12);  color: var(--accent); }
+    .pill.purple { background: rgba(124,90,243,0.12);  color: var(--accent2); }
+
+    /* Mini chart */
+    .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 64px; }
+    .bar {
+      flex: 1; border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, var(--accent) 0%, rgba(79,142,247,0.3) 100%);
+      transition: height 0.3s;
+    }
+    .bar:hover { background: linear-gradient(180deg, var(--accent2) 0%, rgba(124,90,243,0.3) 100%); }
+
+    /* Activity feed */
+    .activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .act-text { font-size: 13px; }
+    .act-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Inventory page */
+    .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 14px; color: var(--muted); font-size: 13px;
+      flex: 1; max-width: 320px;
+    }
+    .search-box input { background: none; border: none; outline: none; color: var(--text); font-size: 13px; flex: 1; font-family: var(--font-body); }
+    .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; font-family: var(--font-body); }
+    .btn-ghost { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg3); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { opacity: 0.9; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
+
+    /* Scheduling grid */
+    .schedule-grid { display: grid; gap: 1px; background: var(--border); border-radius: 10px; overflow: hidden; }
+    .schedule-header { display: grid; grid-template-columns: 140px repeat(7,1fr); background: var(--bg3); }
+    .sch-head { padding: 10px 8px; font-size: 11px; text-align: center; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .schedule-row { display: grid; grid-template-columns: 140px repeat(7,1fr); background: var(--bg2); }
+    .schedule-row:hover { background: var(--bg3); }
+    .emp-cell { padding: 10px 12px; display: flex; align-items: center; gap: 8px; border-right: 1px solid var(--border); }
+    .emp-av { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; }
+    .emp-n { font-size: 12px; }
+    .shift-cell { padding: 6px 4px; display: flex; align-items: center; justify-content: center; }
+    .shift-block { border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; text-align: center; width: 100%; }
+    .shift-block.am  { background: rgba(79,142,247,0.15); color: var(--accent); }
+    .shift-block.pm  { background: rgba(124,90,243,0.15); color: var(--accent2); }
+    .shift-block.off { background: transparent; color: var(--muted); }
+
+    /* POS Dashboard */
+    .pos-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .pos-big { grid-column: span 2; }
+    .chart-area { height: 160px; display: flex; align-items: flex-end; gap: 6px; padding-top: 10px; }
+    .chart-bar {
+      flex: 1; border-radius: 5px 5px 0 0; position: relative;
+      background: linear-gradient(180deg, var(--accent2) 0%, rgba(124,90,243,0.2) 100%);
+      transition: opacity 0.2s;
+    }
+    .chart-bar:hover { opacity: 0.8; }
+    .chart-bar.today { background: linear-gradient(180deg, var(--green) 0%, rgba(45,212,160,0.2) 100%); }
+    .chart-labels { display: flex; gap: 6px; margin-top: 8px; }
+    .chart-labels span { flex: 1; text-align: center; font-size: 10px; color: var(--muted); }
+
+    /* Orders page */
+    .order-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 14px; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .order-card:hover { border-color: rgba(79,142,247,0.3); }
+    .order-id { font-family: var(--font-head); font-size: 13px; font-weight: 700; min-width: 90px; }
+    .order-info { flex: 1; }
+    .order-cust { font-size: 13px; font-weight: 500; }
+    .order-items { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .order-amount { font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--green); min-width: 80px; text-align: right; }
+
+    /* Role Access Banner */
+    .access-banner {
+      background: rgba(79,142,247,0.06); border: 1px solid rgba(79,142,247,0.2);
+      border-radius: 10px; padding: 14px 18px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 12px; font-size: 13px;
+    }
+    .access-banner strong { color: var(--accent); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 2px; }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+    .page.active > * { animation: fadeIn 0.25s ease forwards; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ LOGIN ══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">🏪</div>
+      <div>
+        <div class="brand">RetailHub</div>
+        <div class="sub">Store Operations Platform</div>
+      </div>
+    </div>
+    <h2>Welcome back</h2>
+    <p>Sign in with your store credentials to continue</p>
+
+    <div class="field">
+      <label>Email address</label>
+      <input type="email" id="login-email" placeholder="you@retailhub.com" value="manager@retailhub.com" />
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" value="••••••••" />
+    </div>
+    <div class="field">
+      <label>Select your role (demo)</label>
+      <select id="role-select">
+        <option value="associate">Store Associate</option>
+        <option value="dept_manager">Department Manager</option>
+        <option value="store_manager" selected>Store Manager</option>
+        <option value="admin">Admin / IT</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign in with Azure AD →</button>
+    <div class="azure-note">
+      🔐 <span>Azure Entra ID</span> — authentication handled by MSAL.js with OIDC
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APP SHELL ══════════════════════════ -->
+<div id="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="icon">🏪</div>
+      <div class="brand">RetailHub</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard', this)">
+        <span class="nav-icon">◼</span> Dashboard
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <div class="nav-item" id="nav-inventory" onclick="navigate('inventory', this)">
+        <span class="nav-icon">📦</span> Inventory
+        <span class="badge amber" id="badge-inv" style="display:none">!</span>
+      </div>
+      <div class="nav-item" id="nav-scheduling" onclick="navigate('scheduling', this)">
+        <span class="nav-icon">📅</span> Scheduling
+      </div>
+      <div class="nav-item" id="nav-pos" onclick="navigate('pos', this)">
+        <span class="nav-icon">💳</span> POS / Sales
+      </div>
+      <div class="nav-item" id="nav-orders" onclick="navigate('orders', this)">
+        <span class="nav-icon">📋</span> Orders &amp; Returns
+        <span class="badge new" id="badge-ord" style="display:none">3</span>
+      </div>
+    </div>
+
+    <div class="nav-section" id="admin-section" style="display:none">
+      <div class="nav-label">Administration</div>
+      <div class="nav-item" id="nav-users" onclick="navigate('users', this)">
+        <span class="nav-icon">👥</span> Users &amp; Roles
+      </div>
+      <div class="nav-item" id="nav-settings" onclick="navigate('settings', this)">
+        <span class="nav-icon">⚙️</span> Settings
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="user-card" onclick="doLogout()">
+        <div class="user-avatar" id="user-avatar"></div>
+        <div>
+          <div class="user-name" id="user-name-display"></div>
+          <div class="user-role" id="user-role-display"></div>
+        </div>
+        <div class="role-badge" id="role-badge-display"></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-search">
+        🔍 <span>Search anything...</span>
+      </div>
+      <div class="topbar-notif">🔔 <div class="notif-dot"></div></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD PAGE ── -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h1 id="dash-greeting">Good morning</h1>
+          <p>Here's what's happening at your store today.</p>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Sales this week</h3>
+            <div class="mini-chart" id="sales-chart"></div>
+            <div style="display:flex;gap:4px;margin-top:6px;" id="sales-labels"></div>
+          </div>
+          <div class="card">
+            <h3>Recent activity</h3>
+            <div id="activity-feed"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Low stock alerts</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>SKU</th><th>Product</th><th>Category</th><th>Stock</th><th>Min Level</th><th>Status</th></tr>
+            </thead>
+            <tbody id="low-stock-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── INVENTORY PAGE ── -->
+      <div class="page" id="page-inventory">
+        <div class="page-header">
+          <h1>Inventory Management</h1>
+          <p>Track, manage and reorder store inventory.</p>
+        </div>
+        <div class="access-banner" id="inv-access-banner"></div>
+        <div class="toolbar">
+          <div class="search-box">🔍 <input placeholder="Search SKU, product name..." /></div>
+          <button class="btn btn-ghost btn-sm">Filter ▾</button>
+          <button class="btn btn-ghost btn-sm">Export CSV</button>
+          <button class="btn btn-accent btn-sm" id="btn-add-item">+ Add Item</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table class="data-table">
+            <thead>
+              <tr><th>SKU</th><th>Product Name</th><th>Category</th><th>Qty</th><th>Unit Price</th><th>Location</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SCHEDULING PAGE ── -->
+      <div class="page" id="page-scheduling">
+        <div class="page-header">
+          <h1>Employee Scheduling</h1>
+          <p>Weekly shift management for all store staff.</p>
+        </div>
+        <div class="access-banner" id="sch-access-banner"></div>
+        <div class="toolbar">
+          <button class="btn btn-ghost btn-sm">◀ Prev Week</button>
+          <span style="font-family:var(--font-head);font-weight:600;padding:0 8px;" id="week-label"></span>
+          <button class="btn btn-ghost btn-sm">Next Week ▶</button>
+          <button class="btn btn-accent btn-sm" id="btn-add-shift" style="margin-left:auto">+ Add Shift</button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;overflow-x:auto;">
+          <div class="schedule-header" id="sch-header"></div>
+          <div id="sch-body"></div>
+        </div>
+      </div>
+
+      <!-- ── POS / SALES PAGE ── -->
+      <div class="page" id="page-pos">
+        <div class="page-header">
+          <h1>POS &amp; Sales Dashboard</h1>
+          <p>Real-time sales data cached via Redis, served from POS Service.</p>
+        </div>
+        <div class="kpi-grid" id="pos-kpis"></div>
+        <div class="grid-2">
+          <div class="card pos-big" style="grid-column:span 2">
+            <h3>Hourly revenue — today</h3>
+            <div class="chart-area" id="pos-chart"></div>
+            <div class="chart-labels" id="pos-labels"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Top selling products — today</h3>
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Product</th><th>Units Sold</th><th>Revenue</th><th>Trend</th></tr></thead>
+            <tbody id="pos-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── ORDERS PAGE ── -->
+      <div class="page" id="page-orders">
+        <div class="page-header">
+          <h1>Orders &amp; Returns</h1>
+          <p>Customer orders, fulfillment status, and return processing.</p>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">🔍 <input placeholder="Search order ID, customer..." /></div>
+          <button class="btn btn-ghost btn-sm">All Status ▾</button>
+          <button class="btn btn-ghost btn-sm">Today ▾</button>
+        </div>
+        <div id="orders-list"></div>
+      </div>
+
+      <!-- ── USERS PAGE ── -->
+      <div class="page" id="page-users">
+        <div class="page-header">
+          <h1>Users &amp; Role Management</h1>
+          <p>Manage store employee accounts and Azure AD role assignments.</p>
+        </div>
+        <div class="access-banner" style="background:rgba(124,90,243,0.06);border-color:rgba(124,90,243,0.25)">
+          🔐 Role assignments are synced from <strong style="color:var(--accent2)">Azure AD App Roles</strong>. Changes made here update the Entra ID app registration.
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <table class="data-table">
+            <thead><tr><th>Employee</th><th>Email</th><th>Department</th><th>Role</th><th>Last Login</th><th>Status</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS PAGE ── -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <h1>Settings</h1>
+          <p>System configuration — Admin / IT access only.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Azure Configuration</h3>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="field"><label>Tenant ID</label><input type="text" value="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" readonly /></div>
+              <div class="field"><label>Client ID</label><input type="text" value="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" readonly /></div>
+              <div class="field"><label>App Service URL</label><input type="text" value="https://retailhub-api.azurewebsites.net" /></div>
+              <div class="field"><label>CosmosDB Endpoint</label><input type="text" value="https://retailhub.documents.azure.com:443/" /></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Service Health</h3>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)"><span>Inventory Service</span><span class="pill green">● Healthy</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)"><span>Scheduling Service</span><span class="pill green">● Healthy</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)"><span>POS Service</span><span class="pill green">● Healthy</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)"><span>Orders Service</span><span class="pill amber">⚠ Degraded</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0"><span>Azure Service Bus</span><span class="pill green">● Connected</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main-area -->
+</div><!-- /app-shell -->
+
+<script>
+// ════════════════ DATA ════════════════
+const ROLES = {
+  associate:     { label:'Store Associate',    color:'#4f8ef7', bg:'rgba(79,142,247,0.15)',  initials:'SA', permissions:['dashboard','inventory:read','orders:read'] },
+  dept_manager:  { label:'Dept. Manager',      color:'#2dd4a0', bg:'rgba(45,212,160,0.15)',  initials:'DM', permissions:['dashboard','inventory','scheduling','orders'] },
+  store_manager: { label:'Store Manager',      color:'#f5a623', bg:'rgba(245,166,35,0.15)',  initials:'SM', permissions:['dashboard','inventory','scheduling','pos','orders'] },
+  admin:         { label:'Admin / IT',         color:'#f25a5a', bg:'rgba(242,90,90,0.15)',   initials:'AD', permissions:['dashboard','inventory','scheduling','pos','orders','users','settings'] }
+};
+
+const USERS_DATA = [
+  {name:'Jordan Wells',   email:'j.wells@retailhub.com',   dept:'Electronics',   role:'associate',     last:'2 hrs ago',  active:true},
+  {name:'Maria Santos',  email:'m.santos@retailhub.com',   dept:'Grocery',       role:'dept_manager',  last:'1 hr ago',   active:true},
+  {name:'Alex Kim',      email:'a.kim@retailhub.com',      dept:'Store Ops',     role:'store_manager', last:'34 min ago', active:true},
+  {name:'Priya Nair',    email:'p.nair@retailhub.com',     dept:'IT',            role:'admin',         last:'Just now',   active:true},
+  {name:'Tom Richards',  email:'t.richards@retailhub.com', dept:'Apparel',       role:'associate',     last:'Yesterday',  active:false},
+  {name:'Dana Osei',     email:'d.osei@retailhub.com',     dept:'Electronics',   role:'dept_manager',  last:'3 hrs ago',  active:true},
+];
+
+const INV_DATA = [
+  {sku:'SKU-00421', name:'Sony 65" 4K TV',       cat:'Electronics', qty:12, price:799.99, loc:'A-04', status:'ok'},
+  {sku:'SKU-00178', name:'Levi\'s 501 Jeans',    cat:'Apparel',     qty:3,  price:69.99,  loc:'C-11', status:'low'},
+  {sku:'SKU-00892', name:'Organic Whole Milk',   cat:'Grocery',     qty:48, price:4.99,   loc:'G-02', status:'ok'},
+  {sku:'SKU-01122', name:'Nike Air Max 270',      cat:'Footwear',    qty:0,  price:149.99, loc:'C-08', status:'out'},
+  {sku:'SKU-00654', name:'Samsung Galaxy S24',   cat:'Electronics', qty:7,  price:999.99, loc:'A-01', status:'ok'},
+  {sku:'SKU-00312', name:'Keurig K-Cup Coffee',  cat:'Grocery',     qty:2,  price:49.99,  loc:'G-07', status:'low'},
+  {sku:'SKU-00777', name:'Dyson V15 Vacuum',     cat:'Appliances',  qty:5,  price:699.99, loc:'B-03', status:'ok'},
+  {sku:'SKU-00990', name:'Adidas Running Shorts', cat:'Apparel',    qty:18, price:34.99,  loc:'C-14', status:'ok'},
+];
+
+const EMPLOYEES = [
+  {name:'Jordan W.',  color:'#4f8ef7', shifts:['AM','AM','PM','PM','AM','off','off']},
+  {name:'Maria S.',   color:'#2dd4a0', shifts:['PM','off','AM','AM','PM','AM','off']},
+  {name:'Tom R.',     color:'#f5a623', shifts:['AM','PM','off','PM','AM','AM','PM']},
+  {name:'Dana O.',    color:'#f25a5a', shifts:['off','AM','AM','off','PM','PM','AM']},
+  {name:'Chris L.',   color:'#7c5af3', shifts:['PM','PM','AM','AM','off','PM','AM']},
+  {name:'Sara M.',    color:'#2dd4a0', shifts:['AM','off','PM','PM','AM','off','PM']},
+];
+
+const ORDERS_DATA = [
+  {id:'#ORD-9841', cust:'Rachel Green',   items:'Samsung TV, HDMI Cable x2',  amount:1049.97, status:'processing'},
+  {id:'#ORD-9839', cust:'Mike Torres',    items:'Nike Shoes x1, Socks x3',     amount:164.97,  status:'ready'},
+  {id:'#ORD-9837', cust:'Lisa Park',      items:'Keurig Machine, K-Cups x2',   amount:148.97,  status:'complete'},
+  {id:'#ORD-9836', cust:'James Wu',       items:'Dyson Vacuum',                 amount:699.99,  status:'return'},
+  {id:'#ORD-9834', cust:'Amy Johnson',    items:'Organic Groceries x12',        amount:87.43,   status:'complete'},
+  {id:'#ORD-9831', cust:'Brian Scott',    items:'Levi\'s Jeans x2, Belt x1',   amount:159.97,  status:'processing'},
+];
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const HOURS = ['8AM','9AM','10AM','11AM','12PM','1PM','2PM','3PM','4PM','5PM','6PM','7PM'];
+
+let currentRole = 'store_manager';
+let currentUser = { name: 'Alex Kim', email: 'a.kim@retailhub.com' };
+
+// ════════════════ AUTH ════════════════
+function doLogin() {
+  currentRole = document.getElementById('role-select').value;
+  const email = document.getElementById('login-email').value || 'user@retailhub.com';
+  const names = {'associate':'Jordan Wells','dept_manager':'Maria Santos','store_manager':'Alex Kim','admin':'Priya Nair'};
+  currentUser.name = names[currentRole];
+  currentUser.email = email;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').classList.add('visible');
+  initApp();
+}
+
+function doLogout() {
+  document.getElementById('app-shell').classList.remove('visible');
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ════════════════ INIT ════════════════
+function initApp() {
+  const role = ROLES[currentRole];
+
+  // User display
+  document.getElementById('user-avatar').textContent = role.initials;
+  document.getElementById('user-avatar').style.background = `linear-gradient(135deg, ${role.color}, ${role.bg.replace('0.15','0.8')})`;
+  document.getElementById('user-name-display').textContent = currentUser.name;
+  document.getElementById('user-role-display').textContent = 'Store #1042 · Atlanta';
+  document.getElementById('role-badge-display').textContent = role.initials;
+  document.getElementById('role-badge-display').style.cssText = `background:${role.bg};color:${role.color};margin-left:auto;font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600`;
+
+  // Lock nav items based on role
+  applyRolePermissions();
+
+  // Admin section
+  if (currentRole === 'admin') document.getElementById('admin-section').style.display = 'block';
+  else document.getElementById('admin-section').style.display = 'none';
+
+  // Badges
+  if (role.permissions.includes('inventory')) { document.getElementById('badge-inv').style.display='inline'; }
+  if (role.permissions.includes('orders') || role.permissions.includes('orders:read')) { document.getElementById('badge-ord').style.display='inline'; }
+
+  // Set greeting
+  const h = new Date().getHours();
+  const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('dash-greeting').textContent = `${g}, ${currentUser.name.split(' ')[0]}`;
+
+  renderDashboard();
+  renderInventory();
+  renderScheduling();
+  renderPOS();
+  renderOrders();
+  renderUsers();
+  navigate('dashboard', document.querySelector('.nav-item.active'));
+}
+
+// ════════════════ PERMISSIONS ════════════════
+function applyRolePermissions() {
+  const perms = ROLES[currentRole].permissions;
+  const navMap = {
+    'nav-inventory':  'inventory',
+    'nav-scheduling': 'scheduling',
+    'nav-pos':        'pos',
+    'nav-orders':     'orders',
+  };
+  for (const [navId, perm] of Object.entries(navMap)) {
+    const el = document.getElementById(navId);
+    const hasAccess = perms.includes(perm) || perms.includes(perm+':read');
+    if (!hasAccess) { el.classList.add('locked'); el.onclick = null; }
+    else el.classList.remove('locked');
+  }
+}
+
+// ════════════════ NAVIGATION ════════════════
+function navigate(page, el) {
+  if (el && el.classList.contains('locked')) return;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+  const titles = { dashboard:'Dashboard', inventory:'Inventory', scheduling:'Scheduling', pos:'POS & Sales', orders:'Orders & Returns', users:'Users & Roles', settings:'Settings' };
+  document.getElementById('topbar-title').textContent = titles[page] || page;
+}
+
+// ════════════════ RENDER: DASHBOARD ════════════════
+function renderDashboard() {
+  const kpis = [
+    {label:'Today\'s Revenue',  value:'$24,381', delta:'+8.2% vs yesterday', up:true},
+    {label:'Orders Today',       value:'147',     delta:'+12 new',           up:true},
+    {label:'Items In Stock',     value:'2,841',   delta:'5 low alerts',      up:false},
+    {label:'Active Staff',       value:'23',      delta:'of 28 scheduled',   up:true},
+  ];
+  const perms = ROLES[currentRole].permissions;
+  if (!perms.includes('pos') && !perms.includes('store_manager')) kpis[0].value = '—';
+
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-delta ${k.up?'up':'down'}">${k.up?'↑':'↓'} ${k.delta}</div>
+    </div>`).join('');
+
+  // Sales chart
+  const bars = [62,78,55,91,84,73,100];
+  document.getElementById('sales-chart').innerHTML = bars.map((h,i) =>
+    `<div class="bar" style="height:${h}%" title="${DAYS[i]}: $${(h*248).toLocaleString()}"></div>`).join('');
+  document.getElementById('sales-labels').innerHTML = DAYS.map(d =>
+    `<span style="flex:1;text-align:center;font-size:10px;color:var(--muted)">${d}</span>`).join('');
+
+  // Activity
+  const acts = [
+    {dot:'var(--green)',  text:'Order #ORD-9841 placed — $1,049.97', time:'2 min ago'},
+    {dot:'var(--amber)',  text:'SKU-01122 Nike Air Max out of stock', time:'15 min ago'},
+    {dot:'var(--accent)', text:'Maria S. clocked in — Grocery Dept', time:'1 hr ago'},
+    {dot:'var(--red)',    text:'Return requested #ORD-9836 — Dyson', time:'2 hrs ago'},
+    {dot:'var(--green)',  text:'Inventory restock approved — 48 items', time:'3 hrs ago'},
+  ];
+  document.getElementById('activity-feed').innerHTML = acts.map(a => `
+    <div class="activity-item">
+      <div class="act-dot" style="background:${a.dot}"></div>
+      <div><div class="act-text">${a.text}</div><div class="act-time">${a.time}</div></div>
+    </div>`).join('');
+
+  // Low stock
+  const low = INV_DATA.filter(i => i.status !== 'ok');
+  document.getElementById('low-stock-tbody').innerHTML = low.map(i => `
+    <tr>
+      <td style="font-family:var(--font-head);font-size:12px">${i.sku}</td>
+      <td>${i.name}</td>
+      <td><span class="pill blue">${i.cat}</span></td>
+      <td style="font-weight:600">${i.qty}</td>
+      <td>5</td>
+      <td><span class="pill ${i.status==='out'?'red':'amber'}">${i.status==='out'?'Out of Stock':'Low Stock'}</span></td>
+    </tr>`).join('');
+}
+
+// ════════════════ RENDER: INVENTORY ════════════════
+function renderInventory() {
+  const perms = ROLES[currentRole].permissions;
+  const canEdit = perms.includes('inventory') && currentRole !== 'associate';
+  const banner = document.getElementById('inv-access-banner');
+  const role = ROLES[currentRole];
+  banner.innerHTML = `🔒 Your role (<strong>${role.label}</strong>) grants you <strong>${canEdit?'read + write':'read-only'}</strong> access to inventory. ${canEdit?'You can add, edit and restock items.':'Contact a manager to make changes.'}`;
+
+  document.getElementById('btn-add-item').style.display = canEdit ? 'inline' : 'none';
+
+  document.getElementById('inv-tbody').innerHTML = INV_DATA.map(i => `
+    <tr>
+      <td style="font-family:var(--font-head);font-size:12px;color:var(--muted)">${i.sku}</td>
+      <td style="font-weight:500">${i.name}</td>
+      <td><span class="pill blue">${i.cat}</span></td>
+      <td style="font-weight:600;color:${i.qty===0?'var(--red)':i.qty<=3?'var(--amber)':'var(--text)'}">${i.qty}</td>
+      <td>$${i.price.toFixed(2)}</td>
+      <td style="font-size:12px;color:var(--muted)">${i.loc}</td>
+      <td><span class="pill ${i.status==='ok'?'green':i.status==='low'?'amber':'red'}">${i.status==='ok'?'In Stock':i.status==='low'?'Low Stock':'Out of Stock'}</span></td>
+      <td>${canEdit?`<button class="btn btn-ghost btn-sm" style="font-size:11px">Edit</button>`:'<span style="color:var(--muted);font-size:12px">View only</span>'}</td>
+    </tr>`).join('');
+}
+
+// ════════════════ RENDER: SCHEDULING ════════════════
+function renderScheduling() {
+  const perms = ROLES[currentRole].permissions;
+  const canEdit = perms.includes('scheduling');
+  const role = ROLES[currentRole];
+  const banner = document.getElementById('sch-access-banner');
+  banner.innerHTML = `📅 Your role (<strong>${role.label}</strong>) grants you <strong>${canEdit?'schedule management':'view-only'}</strong> access. ${canEdit?'You can create and modify shifts.':'You can view your own schedule.'}`;
+
+  // Week label
+  const now = new Date();
+  const mon = new Date(now); mon.setDate(now.getDate() - now.getDay() + 1);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  document.getElementById('week-label').textContent =
+    `${mon.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${sun.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;
+
+  document.getElementById('btn-add-shift').style.display = canEdit ? 'inline' : 'none';
+
+  document.getElementById('sch-header').innerHTML =
+    `<div class="sch-head" style="text-align:left;padding-left:14px">Employee</div>` +
+    DAYS.map(d => `<div class="sch-head">${d}</div>`).join('');
+
+  document.getElementById('sch-body').innerHTML = EMPLOYEES.map(e => `
+    <div class="schedule-row">
+      <div class="emp-cell">
+        <div class="emp-av" style="background:${e.color}">${e.name.split(' ').map(x=>x[0]).join('')}</div>
+        <div class="emp-n">${e.name}</div>
+      </div>
+      ${e.shifts.map(s => `
+        <div class="shift-cell">
+          <div class="shift-block ${s}">${s==='off'?'Off':s==='AM'?'9AM–5PM':'1PM–9PM'}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ════════════════ RENDER: POS ════════════════
+function renderPOS() {
+  document.getElementById('pos-kpis').innerHTML = [
+    {label:"Today's Revenue",      value:'$24,381', delta:'↑ 8.2%',  up:true},
+    {label:'Transactions',         value:'312',     delta:'↑ 14',    up:true},
+    {label:'Avg. Basket Size',     value:'$78.15',  delta:'↑ $3.20', up:true},
+    {label:'Returns Today',        value:'4',       delta:'↓ 2',     up:false},
+  ].map(k => `
+    <div class="kpi-card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-delta ${k.up?'up':'down'}">${k.delta}</div>
+    </div>`).join('');
+
+  const hrs = [12,18,31,44,67,82,91,88,74,60,48,35];
+  const mx = Math.max(...hrs);
+  document.getElementById('pos-chart').innerHTML = hrs.map((h,i) =>
+    `<div class="chart-bar ${i===6?'today':''}" style="height:${Math.round(h/mx*100)}%" title="${HOURS[i]}: $${(h*268).toLocaleString()}"></div>`).join('');
+  document.getElementById('pos-labels').innerHTML = HOURS.map(h =>
+    `<span>${h}</span>`).join('');
+
+  const top = [
+    {name:'Samsung Galaxy S24',  units:8,  rev:'$7,999'},
+    {name:'Sony 65" TV',         units:3,  rev:'$2,399'},
+    {name:'Dyson V15 Vacuum',    units:5,  rev:'$3,499'},
+    {name:'Nike Air Max 270',    units:12, rev:'$1,799'},
+    {name:'Keurig Machine',      units:9,  rev:'$449'},
+  ];
+  document.getElementById('pos-tbody').innerHTML = top.map((p,i) => `
+    <tr>
+      <td style="color:var(--muted);font-weight:600">${i+1}</td>
+      <td style="font-weight:500">${p.name}</td>
+      <td>${p.units}</td>
+      <td style="color:var(--green);font-weight:600">${p.rev}</td>
+      <td style="color:var(--green)">↑ ${Math.floor(Math.random()*20+5)}%</td>
+    </tr>`).join('');
+}
+
+// ════════════════ RENDER: ORDERS ════════════════
+function renderOrders() {
+  const statusMap = {processing:'amber',ready:'blue',complete:'green',return:'red'};
+  const labelMap  = {processing:'Processing',ready:'Ready',complete:'Complete',return:'Return'};
+  document.getElementById('orders-list').innerHTML = ORDERS_DATA.map(o => `
+    <div class="order-card">
+      <div class="order-id">${o.id}</div>
+      <div class="order-info">
+        <div class="order-cust">${o.cust}</div>
+        <div class="order-items">${o.items}</div>
+      </div>
+      <div class="order-amount">$${o.amount.toFixed(2)}</div>
+      <span class="pill ${statusMap[o.status]}">${labelMap[o.status]}</span>
+    </div>`).join('');
+}
+
+// ════════════════ RENDER: USERS ════════════════
+function renderUsers() {
+  document.getElementById('users-tbody').innerHTML = USERS_DATA.map(u => {
+    const r = ROLES[u.role];
+    return `<tr>
+      <td style="display:flex;align-items:center;gap:8px;padding:11px 12px">
+        <div style="width:28px;height:28px;border-radius:50%;background:${r.color}22;color:${r.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">${r.initials}</div>
+        <span style="font-weight:500">${u.name}</span>
+      </td>
+      <td style="color:var(--muted);font-size:12px">${u.email}</td>
+      <td>${u.dept}</td>
+      <td><span class="pill" style="background:${r.bg};color:${r.color}">${r.label}</span></td>
+      <td style="color:var(--muted);font-size:12px">${u.last}</td>
+      <td><span class="pill ${u.active?'green':'amber'}">${u.active?'Active':'Inactive'}</span></td>
+    </tr>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

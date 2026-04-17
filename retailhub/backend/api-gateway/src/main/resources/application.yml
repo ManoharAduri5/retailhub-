@@ -1,0 +1,75 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  # ── ROUTES ──────────────────────────────────────────────────────────────────
+  # All frontend requests hit :8080 (or the AKS ingress in prod).
+  # Gateway validates JWT once, then routes to the right service.
+  # Services run on their own AKS pods, not exposed externally.
+  cloud:
+    gateway:
+      routes:
+
+        - id: inventory-service
+          uri: http://inventory-service:8081   # AKS service name
+          predicates:
+            - Path=/api/inventory/**
+          filters:
+            - AuthHeaderFilter
+            - name: CircuitBreaker
+              args:
+                name: inventoryCircuitBreaker
+                fallbackUri: forward:/fallback/inventory
+
+        - id: scheduling-service
+          uri: http://scheduling-service:8082
+          predicates:
+            - Path=/api/scheduling/**
+          filters:
+            - AuthHeaderFilter
+            - name: CircuitBreaker
+              args:
+                name: schedulingCircuitBreaker
+                fallbackUri: forward:/fallback/scheduling
+
+        - id: pos-service
+          uri: http://pos-service:8083
+          predicates:
+            - Path=/api/pos/**
+          filters:
+            - AuthHeaderFilter
+
+        - id: orders-service
+          uri: http://orders-service:8084
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - AuthHeaderFilter
+
+      # Global CORS — Angular app allowed
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+              - "https://retailhub.azurewebsites.net"
+            allowedMethods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"]
+            allowedHeaders: ["*"]
+            allowCredentials: true
+
+  # ── AZURE AD JWT ─────────────────────────────────────────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID}/discovery/v2.0/keys
+          issuer-uri: https://login.microsoftonline.com/${AZURE_TENANT_ID}/v2.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
